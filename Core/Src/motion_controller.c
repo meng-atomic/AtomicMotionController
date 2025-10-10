@@ -16,8 +16,8 @@ void init_motor_pid_controller(MotorPIDController* controller) {
   controller->max_accel = 1000.0f;
   controller->alpha = 0.5f;
   controller->kp = 80.f;
-  controller->ki = 0.3f;
-  controller->kd = 0.1f;
+  controller->ki = 0.1f;
+  controller->kd = 0.8f;
   controller->dt = 0.0001f;
   controller->steps_per_unit = 640;
 
