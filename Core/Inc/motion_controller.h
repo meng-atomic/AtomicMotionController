@@ -46,5 +46,6 @@ float get_motor_speed(MotorPIDController* controller);
 float get_motor_position(MotorPIDController* controller);
 void update_pwm_freq(MotorPIDController* controller);
 float low_pass_filter(float new_value, float old_value, float alpha);
+void get_psc_arr(uint32_t pwm_freq, uint32_t timer_clock, uint32_t max_arr, uint32_t* arr_val, uint32_t* prescaler);
 
 #endif /* INC_MOTION_CONTROLLER_H_ */

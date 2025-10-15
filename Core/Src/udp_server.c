@@ -36,11 +36,5 @@ void udp_receive_callback(void *arg, struct udp_pcb *pcb, struct pbuf *p,
   float target_position = request->motor_pos_cmd[0];
   mc->seq_id = request->seq_id;
   set_motor_target_position(mc, target_position);
-
-  // struct pbuf *tx_buf = pbuf_alloc(PBUF_TRANSPORT, sizeof(STM32Response), PBUF_POOL);
-  // STM32Response* response = (STM32Response*)tx_buf->payload;
-  // response->seq_id = request->seq_id;
-  // udp_sendto(pcb, tx_buf, addr, port);
-  // pbuf_free(tx_buf);
   pbuf_free(p);
 }

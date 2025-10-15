@@ -69,6 +69,8 @@ void Error_Handler(void);
 #define RMII_REF_CLK_GPIO_Port GPIOA
 #define RMII_MDIO_Pin GPIO_PIN_2
 #define RMII_MDIO_GPIO_Port GPIOA
+#define MOTOR_0_SW_P_Pin GPIO_PIN_4
+#define MOTOR_0_SW_P_GPIO_Port GPIOA
 #define MOTOR_0_DIR_Pin GPIO_PIN_5
 #define MOTOR_0_DIR_GPIO_Port GPIOA
 #define RMII_CRS_DV_Pin GPIO_PIN_7
@@ -77,6 +79,8 @@ void Error_Handler(void);
 #define RMII_RXD0_GPIO_Port GPIOC
 #define RMII_RXD1_Pin GPIO_PIN_5
 #define RMII_RXD1_GPIO_Port GPIOC
+#define MOTOR_0_SW_N_Pin GPIO_PIN_0
+#define MOTOR_0_SW_N_GPIO_Port GPIOB
 #define RMII_TXD1_Pin GPIO_PIN_13
 #define RMII_TXD1_GPIO_Port GPIOB
 #define STLK_RX_Pin GPIO_PIN_8

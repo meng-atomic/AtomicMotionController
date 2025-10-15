@@ -104,6 +104,11 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
     response.motor_pos_cmd[0] = motor_controller.target_position;
     response.motor_pos_fb[0] = get_motor_position(&motor_controller);
     response.motor_vel_fb[0] = motor_controller.u_k_1;
+
+    GPIO_PinState sw_p_state = HAL_GPIO_ReadPin(MOTOR_0_SW_P_GPIO_Port, MOTOR_0_SW_P_Pin);
+    GPIO_PinState sw_n_state = HAL_GPIO_ReadPin(MOTOR_0_SW_N_GPIO_Port, MOTOR_0_SW_N_Pin);
+    response.digit_in[0] = sw_p_state == GPIO_PIN_RESET ? 1 : 0;
+    response.digit_in[1] = sw_n_state == GPIO_PIN_RESET ? 1 : 0;
 //    printf("motor pos: %.6f\n", response.motor_pos_fb[0]);
   	tim6_flag = 1;
   } else if (htim->Instance == TIM7) {
@@ -525,12 +530,24 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(USER_Btn_GPIO_Port, &GPIO_InitStruct);
 
+  /*Configure GPIO pin : MOTOR_0_SW_P_Pin */
+  GPIO_InitStruct.Pin = MOTOR_0_SW_P_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(MOTOR_0_SW_P_GPIO_Port, &GPIO_InitStruct);
+
   /*Configure GPIO pins : MOTOR_0_DIR_Pin PA6 */
   GPIO_InitStruct.Pin = MOTOR_0_DIR_Pin|GPIO_PIN_6;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : MOTOR_0_SW_N_Pin */
+  GPIO_InitStruct.Pin = MOTOR_0_SW_N_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(MOTOR_0_SW_N_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : USB_PowerSwitchOn_Pin */
   GPIO_InitStruct.Pin = USB_PowerSwitchOn_Pin;
