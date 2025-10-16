@@ -10,6 +10,7 @@
 
 #include <math.h>
 #include <stdint.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <time.h>
 #include <stdatomic.h>
@@ -21,6 +22,7 @@
 
 typedef struct _MotorPIDController {
   uint32_t seq_id;
+  bool enable;
   float max_speed;
   float max_accel;
   float alpha;
@@ -36,8 +38,15 @@ typedef struct _MotorPIDController {
   float u_k_1; 
   MotorEncoder encoder;
   TIM_HandleTypeDef* timer;
+  uint32_t pwm_channel;
   uint32_t timer_clock;
   uint32_t max_arr;
+  GPIO_TypeDef* home_sw_min_port;
+  uint16_t home_sw_min_pin;
+  GPIO_TypeDef* home_sw_max_port;
+  uint16_t home_sw_max_pin;
+  GPIO_TypeDef* direction_port;
+  uint16_t direction_pin;
 } MotorPIDController;
 
 void init_motor_pid_controller(MotorPIDController* controller);

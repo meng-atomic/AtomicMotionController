@@ -54,8 +54,9 @@ UART_HandleTypeDef huart3;
 PCD_HandleTypeDef hpcd_USB_OTG_FS;
 
 /* USER CODE BEGIN PV */
-MotorPIDController motor_controller;
+MotorPIDController motor_controllers[MAX_MOTOR];
 UDPClient udp_client;
+STM32Request request;
 STM32Response response;
 struct udp_pcb *upcb;
 #define UDP_PORT 8357
@@ -75,6 +76,7 @@ static void MX_TIM7_Init(void);
 /* USER CODE BEGIN PFP */
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim);
 void init_motor_controller();
+void fill_stm32_response(STM32Response* response);
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -100,29 +102,49 @@ int __io_getchar(void) {
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
   if (htim->Instance == TIM6) {
-    response.seq_id = motor_controller.seq_id;
-    response.motor_pos_cmd[0] = motor_controller.target_position;
-    response.motor_pos_fb[0] = get_motor_position(&motor_controller);
-    response.motor_vel_fb[0] = motor_controller.u_k_1;
-
-    GPIO_PinState sw_p_state = HAL_GPIO_ReadPin(MOTOR_0_SW_P_GPIO_Port, MOTOR_0_SW_P_Pin);
-    GPIO_PinState sw_n_state = HAL_GPIO_ReadPin(MOTOR_0_SW_N_GPIO_Port, MOTOR_0_SW_N_Pin);
-    response.digit_in[0] = sw_p_state == GPIO_PIN_RESET ? 1 : 0;
-    response.digit_in[1] = sw_n_state == GPIO_PIN_RESET ? 1 : 0;
-//    printf("motor pos: %.6f\n", response.motor_pos_fb[0]);
+    for (int i = 0; i < MAX_MOTOR; ++i) {
+      set_motor_target_position(&motor_controllers[i], request.motor_pos_cmd[i]);
+    }
+    fill_stm32_response(&response);
   	tim6_flag = 1;
   } else if (htim->Instance == TIM7) {
-    update_pwm_freq(&motor_controller);
+    update_pwm_freq(&motor_controllers[2]);
   } else if (htim->Instance == TIM3) {
-    on_timer_elapse(&motor_controller.encoder);
+    on_timer_elapse(&motor_controllers[2].encoder);
   }
 }
 
 void init_motor_controller() {
-  init_motor_pid_controller(&motor_controller);
-  motor_controller.timer = &htim2;
-  motor_controller.encoder.timer = &htim3;
+
+  init_motor_pid_controller(&motor_controllers[2]);
+  init_motor_encoder(&motor_controllers[2].encoder, &htim3);
+  motor_controllers[2].timer = &htim2;
+  motor_controllers[2].timer_clock = 84000000;
+  motor_controllers[2].max_arr = 0xFFFF;
+  motor_controllers[2].pwm_channel = TIM_CHANNEL_2;
+  motor_controllers[2].home_sw_max_port = MOTOR_0_SW_P_GPIO_Port;
+  motor_controllers[2].home_sw_max_pin = MOTOR_0_SW_P_Pin;
+  motor_controllers[2].home_sw_min_port = MOTOR_0_SW_N_GPIO_Port;
+  motor_controllers[2].home_sw_min_pin = MOTOR_0_SW_N_Pin;
+  motor_controllers[2].direction_port = MOTOR_0_DIR_GPIO_Port;
+  motor_controllers[2].direction_pin = MOTOR_0_DIR_Pin;
+  motor_controllers[2].enable = true;
 }
+
+void fill_stm32_response(STM32Response* response) {
+  response->seq_id = request.seq_id;
+  for (int i = 0; i < MAX_MOTOR; ++i) {
+    response->motor_pos_cmd[i] = motor_controllers[i].target_position;
+    response->motor_pos_fb[i] = get_motor_position(motor_controllers + i);
+    response->motor_vel_fb[i] = motor_controllers[i].u_k_1;
+  }
+
+  GPIO_PinState sw_p_state = HAL_GPIO_ReadPin(MOTOR_0_SW_P_GPIO_Port, MOTOR_0_SW_P_Pin);
+  GPIO_PinState sw_n_state = HAL_GPIO_ReadPin(MOTOR_0_SW_N_GPIO_Port, MOTOR_0_SW_N_Pin);
+  response->digit_in[0] = sw_p_state == GPIO_PIN_RESET ? 1 : 0;
+  response->digit_in[1] = sw_n_state == GPIO_PIN_RESET ? 1 : 0;
+}
+
 /* USER CODE END 0 */
 
 /**
@@ -165,7 +187,7 @@ int main(void)
   init_motor_controller();
   udp_client_init(&udp_client, "192.168.0.101", 8359);
   udp_server_init(&upcb, IP_ADDR_ANY, UDP_PORT);
-  register_udp_receive_callback((void*)&motor_controller, upcb);
+  register_udp_receive_callback((void*)&request, upcb);
   HAL_TIM_Base_Start_IT(&htim3);
   HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_2);
   __HAL_TIM_ENABLE(&htim2);

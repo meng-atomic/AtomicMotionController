@@ -10,7 +10,7 @@
 
 #include <stdint.h>
 
-#define MAX_MOTOR 6
+#define MAX_MOTOR 3
 #define MAX_DIGIT 32
 
 #endif /* INC_COMM_DEF_H_ */

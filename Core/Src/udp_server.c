@@ -31,10 +31,11 @@ void udp_receive_callback(void *arg, struct udp_pcb *pcb, struct pbuf *p,
 	  printf("error, p is null\n");
 	  return;
   }
-  MotorPIDController* mc = (MotorPIDController*)arg;
-  STM32Request* request = (STM32Request*)p->payload;
-  float target_position = request->motor_pos_cmd[0];
-  mc->seq_id = request->seq_id;
-  set_motor_target_position(mc, target_position);
+  // MotorPIDController* mc = (MotorPIDController*)arg;
+  // STM32Request* request = (STM32Request*)p->payload;
+  // float target_position = request->motor_pos_cmd[0];
+  // mc->seq_id = request->seq_id;
+  // set_motor_target_position(mc, target_position);
+  memcpy(arg, p->payload, p->len);
   pbuf_free(p);
 }

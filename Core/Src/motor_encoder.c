@@ -18,7 +18,6 @@ void init_motor_encoder(MotorEncoder* encoder, TIM_HandleTypeDef* timer) {
 int32_t get_encoder_count(MotorEncoder* encoder) {
   int32_t count;
   int32_t overflow;
-
   do {
     overflow = encoder->overflow;
     count = __HAL_TIM_GET_COUNTER(encoder->timer);

@@ -13,6 +13,7 @@
 
 void init_motor_pid_controller(MotorPIDController* controller) {
   controller->seq_id = 0;
+  controller->enable = false;
   controller->max_speed = 50.0f;
   controller->max_accel = 1000.0f;
   controller->alpha = 0.75f;
@@ -30,9 +31,19 @@ void init_motor_pid_controller(MotorPIDController* controller) {
   controller->u_k_1 = 0.f; 
   controller->timer_clock = 84000000;
   controller->max_arr = 0xFFFF;
+  controller->pwm_channel = TIM_CHANNEL_2;
+  controller->home_sw_max_port = MOTOR_0_SW_P_GPIO_Port;
+  controller->home_sw_max_pin = MOTOR_0_SW_P_Pin;
+  controller->home_sw_min_port = MOTOR_0_SW_N_GPIO_Port;
+  controller->home_sw_min_pin = MOTOR_0_SW_N_Pin;
+  controller->direction_port = MOTOR_0_DIR_GPIO_Port;
+  controller->direction_pin = MOTOR_0_DIR_Pin;
 }
 
 void set_motor_target_position(MotorPIDController* controller, float target_position) {
+  if (!controller->enable) {
+    return;
+  }
   if (fabsf(target_position - controller->target_position) > 1e-8) {
     float current_position = get_motor_position(controller);
     float error = target_position - current_position;
@@ -45,6 +56,9 @@ void set_motor_target_position(MotorPIDController* controller, float target_posi
 }
 
 float get_motor_speed(MotorPIDController* controller) {
+  if (!controller->enable) {
+    return 0.f;
+  }
   float motor_position = get_motor_position(controller);
   float error = controller->target_position - motor_position;
   if (fabsf(error) < 1e-4) {
@@ -73,27 +87,33 @@ float get_motor_speed(MotorPIDController* controller) {
 }
 
 float get_motor_position(MotorPIDController* controller) {
+  if (!controller->enable) {
+    return 0.f;
+  }
   return get_encoder_count(&controller->encoder) * 1.0 / controller->steps_per_unit;
 }
 
 void update_pwm_freq(MotorPIDController* controller) {
-  GPIO_PinState sw_p_state = HAL_GPIO_ReadPin(MOTOR_0_SW_P_GPIO_Port, MOTOR_0_SW_P_Pin);
-  GPIO_PinState sw_n_state = HAL_GPIO_ReadPin(MOTOR_0_SW_N_GPIO_Port, MOTOR_0_SW_N_Pin);
+  if (!controller->enable) {
+    return;
+  }
+  GPIO_PinState sw_p_state = HAL_GPIO_ReadPin(controller->home_sw_max_port, controller->home_sw_max_pin);
+  GPIO_PinState sw_n_state = HAL_GPIO_ReadPin(controller->home_sw_min_port, controller->home_sw_min_pin);
   float speed = get_motor_speed(controller);
   int8_t direction = speed > 1e-8 ? 1 : -1;
   if (direction > 0 && sw_p_state == GPIO_PIN_RESET) {
-  	__HAL_TIM_SET_COMPARE(controller->timer, TIM_CHANNEL_2, 0);
+  	__HAL_TIM_SET_COMPARE(controller->timer, controller->pwm_channel, 0);
     return;
   }
   if (direction < 0 && sw_n_state == GPIO_PIN_RESET) {
-  	__HAL_TIM_SET_COMPARE(controller->timer, TIM_CHANNEL_2, 0);
+  	__HAL_TIM_SET_COMPARE(controller->timer, controller->pwm_channel, 0);
     return;
   }
   uint32_t pwm_freq = (uint32_t)(fabsf(speed) * controller->steps_per_unit);
   set_encoder_direction(&controller->encoder, speed > 0 ? 1 : -1);
-  HAL_GPIO_WritePin(MOTOR_0_DIR_GPIO_Port, MOTOR_0_DIR_Pin, direction > 0 ? GPIO_PIN_RESET : GPIO_PIN_SET);
+  HAL_GPIO_WritePin(controller->direction_port, controller->direction_pin, direction > 0 ? GPIO_PIN_RESET : GPIO_PIN_SET);
   if (pwm_freq < 1) {
-  	__HAL_TIM_SET_COMPARE(controller->timer, TIM_CHANNEL_2, 0);
+  	__HAL_TIM_SET_COMPARE(controller->timer, controller->pwm_channel, 0);
     return;
   }
 
@@ -105,7 +125,7 @@ void update_pwm_freq(MotorPIDController* controller) {
     arr_value = controller->max_arr;
   }
   __HAL_TIM_SET_AUTORELOAD(controller->timer, arr_value - 1);
-  __HAL_TIM_SET_COMPARE(controller->timer, TIM_CHANNEL_2, arr_value / 2);
+  __HAL_TIM_SET_COMPARE(controller->timer, controller->pwm_channel, arr_value / 2);
 }
 
 float low_pass_filter(float new_value, float old_value, float alpha) {
