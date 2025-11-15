@@ -17,6 +17,7 @@ typedef struct _MotorEncoder {
   int32_t overflow;
   int8_t direction;
   TIM_HandleTypeDef* timer;
+  uint32_t last_count; 
 } MotorEncoder;
 
 void init_motor_encoder(MotorEncoder* encoder, TIM_HandleTypeDef* timer);

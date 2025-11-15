@@ -47,11 +47,14 @@ typedef struct _MotorPIDController {
   uint16_t home_sw_max_pin;
   GPIO_TypeDef* direction_port;
   uint16_t direction_pin;
+  float direction_flag;
+  bool enable_hard_limit;
 } MotorPIDController;
 
 void init_motor_pid_controller(MotorPIDController* controller);
 void set_motor_target_position(MotorPIDController* controller, float target_position);
 float get_motor_speed(MotorPIDController* controller);
+float planning_stop(MotorPIDController* controller);
 float get_motor_position(MotorPIDController* controller);
 void update_pwm_freq(MotorPIDController* controller);
 float low_pass_filter(float new_value, float old_value, float alpha);
