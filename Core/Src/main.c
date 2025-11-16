@@ -152,6 +152,7 @@ void init_motor_controller() {
   motor_controllers[1].home_sw_min_pin = MOTOR_Y_HOME_MIN_Pin;
   motor_controllers[1].direction_port = MOTOR_Y_DIR_GPIO_Port;
   motor_controllers[1].direction_pin = MOTOR_Y_DIR_Pin;
+  motor_controllers[2].direction_flag = -1.0;
   motor_controllers[1].enable = true;
   motor_controllers[1].enable_hard_limit = false;
 
