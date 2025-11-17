@@ -61,6 +61,7 @@ PCD_HandleTypeDef hpcd_USB_OTG_FS;
 MotorPIDController motor_controllers[MAX_MOTOR];
 UDPClient udp_client;
 STM32Request request;
+uint32_t g_preg_req_id;
 STM32Response response;
 struct udp_pcb *upcb;
 #define UDP_PORT 8357
@@ -110,9 +111,12 @@ int __io_getchar(void) {
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
   if (htim->Instance == TIM6) {
-    for (int i = 0; i < MAX_MOTOR; ++i) {
-      set_motor_target_position(&motor_controllers[i], request.motor_pos_cmd[i]);
-    }
+		if (request.seq_id > g_preg_req_id) {
+      for (int i = 0; i < MAX_MOTOR; ++i) {
+        set_motor_target_position(&motor_controllers[i], request.motor_pos_cmd[i]);
+      }
+			g_preg_req_id = request.seq_id;
+		}
     fill_stm32_response(&response);
   	tim6_flag = 1;
   } else if (htim->Instance == TIM7) {
@@ -146,6 +150,7 @@ void init_motor_controller() {
   motor_controllers[1].timer_clock = 84000000;
   motor_controllers[1].max_arr = 0xFFFF;
   motor_controllers[1].pwm_channel = TIM_CHANNEL_2;
+  motor_controllers[1].steps_per_unit = 5120;
   motor_controllers[1].home_sw_max_port = MOTOR_Y_HOME_MAX_GPIO_Port;
   motor_controllers[1].home_sw_max_pin = MOTOR_Y_HOME_MAX_Pin;
   motor_controllers[1].home_sw_min_port = MOTOR_Y_HOME_MIN_GPIO_Port;
@@ -240,6 +245,7 @@ int main(void)
   MX_TIM8_Init();
   MX_TIM12_Init();
   /* USER CODE BEGIN 2 */
+	g_preg_req_id = 0;
   init_motor_controller();
 
   udp_client_init(&udp_client, "192.168.0.101", 8359);
