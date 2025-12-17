@@ -110,13 +110,13 @@ void update_pwm_freq(MotorPIDController* controller) {
   if (!controller->enable) {
     return;
   }
-  float speed = controller->u_k_1;
-  int8_t direction = speed > 1e-8 ? 1 : -1;
+  float speed = 0.f;
   if (controller->enable_hard_limit) {
+    float error = controller->target_position - get_motor_position(controller);
   	GPIO_PinState sw_p_state = HAL_GPIO_ReadPin(controller->home_sw_max_port, controller->home_sw_max_pin);
   	GPIO_PinState sw_n_state = HAL_GPIO_ReadPin(controller->home_sw_min_port, controller->home_sw_min_pin);
-  	if ((direction > 0 && sw_p_state == GPIO_PIN_RESET) ||
-  	    (direction < 0 && sw_n_state == GPIO_PIN_RESET)) {
+  	if (((error > 1e-8) && (sw_p_state == GPIO_PIN_RESET)) ||
+  	    ((error < -1e-8) && (sw_n_state == GPIO_PIN_RESET))) {
   	  speed = planning_stop(controller);
   	} else {
   	  speed = get_motor_speed(controller);
@@ -125,7 +125,7 @@ void update_pwm_freq(MotorPIDController* controller) {
   	speed = get_motor_speed(controller);
   }
 
-  direction = speed > 1e-8 ? 1 : -1;
+  int8_t direction = speed > 1e-8 ? 1 : -1;
   set_encoder_direction(&controller->encoder, direction);
   HAL_GPIO_WritePin(controller->direction_port, controller->direction_pin,
     direction * controller->direction_flag > 0 ? GPIO_PIN_SET : GPIO_PIN_RESET);

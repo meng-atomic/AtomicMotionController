@@ -61,7 +61,7 @@ PCD_HandleTypeDef hpcd_USB_OTG_FS;
 MotorPIDController motor_controllers[MAX_MOTOR];
 UDPClient udp_client;
 STM32Request request;
-uint32_t g_preg_req_id;
+uint32_t g_preg_req_id = 0;
 STM32Response response;
 struct udp_pcb *upcb;
 #define UDP_PORT 8357
@@ -111,10 +111,16 @@ int __io_getchar(void) {
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
   if (htim->Instance == TIM6) {
+    if (g_preg_req_id - request.seq_id > 1e4) {
+      g_preg_req_id = request.seq_id == 0 ? 0 : request.seq_id - 1;
+    }
 		if (request.seq_id > g_preg_req_id) {
       for (int i = 0; i < MAX_MOTOR; ++i) {
         set_motor_target_position(&motor_controllers[i], request.motor_pos_cmd[i]);
       }
+      motor_controllers[0].enable_hard_limit = (request.digit_out[STM32_DO_X_HOMING] == 0);
+      motor_controllers[1].enable_hard_limit = (request.digit_out[STM32_DO_Y_HOMING] == 0);
+      motor_controllers[2].enable_hard_limit = (request.digit_out[STM32_DO_Z_HOMING] == 0);
 			g_preg_req_id = request.seq_id;
 		}
     fill_stm32_response(&response);
@@ -134,6 +140,7 @@ void init_motor_controller() {
   motor_controllers[0].timer_clock = 84000000;
   motor_controllers[0].max_arr = 0xFFFF;
   motor_controllers[0].pwm_channel = TIM_CHANNEL_2;
+  motor_controllers[0].steps_per_unit = 5120;
   motor_controllers[0].home_sw_max_port = MOTOR_X_HOME_MAX_GPIO_Port;
   motor_controllers[0].home_sw_max_pin = MOTOR_X_HOME_MAX_Pin;
   motor_controllers[0].home_sw_min_port = MOTOR_X_HOME_MIN_GPIO_Port;
@@ -167,6 +174,7 @@ void init_motor_controller() {
   motor_controllers[2].timer_clock = 84000000;
   motor_controllers[2].max_arr = 0xFFFF;
   motor_controllers[2].pwm_channel = TIM_CHANNEL_2;
+  motor_controllers[2].steps_per_unit = 5120;
   motor_controllers[2].home_sw_max_port = MOTOR_Z_HOME_MAX_GPIO_Port;
   motor_controllers[2].home_sw_max_pin = MOTOR_Z_HOME_MAX_Pin;
   motor_controllers[2].home_sw_min_port = MOTOR_Z_HOME_MIN_GPIO_Port;
@@ -188,18 +196,18 @@ void fill_stm32_response(STM32Response* response) {
 
   GPIO_PinState sw_max_state = HAL_GPIO_ReadPin(MOTOR_X_HOME_MAX_GPIO_Port, MOTOR_X_HOME_MAX_Pin);
   GPIO_PinState sw_min_state = HAL_GPIO_ReadPin(MOTOR_X_HOME_MIN_GPIO_Port, MOTOR_X_HOME_MIN_Pin);
-  response->digit_in[0] = sw_max_state == GPIO_PIN_RESET ? 1 : 0;
-  response->digit_in[1] = sw_min_state == GPIO_PIN_RESET ? 1 : 0;
+  response->digit_in[STM32_DI_X_HOME_MAX] = sw_max_state == GPIO_PIN_RESET ? 1 : 0;
+  response->digit_in[STM32_DI_X_HOME_MIN] = sw_min_state == GPIO_PIN_RESET ? 1 : 0;
 
   sw_max_state = HAL_GPIO_ReadPin(MOTOR_Y_HOME_MAX_GPIO_Port, MOTOR_Y_HOME_MAX_Pin);
   sw_min_state = HAL_GPIO_ReadPin(MOTOR_Y_HOME_MIN_GPIO_Port, MOTOR_Y_HOME_MIN_Pin);
-  response->digit_in[2] = sw_max_state == GPIO_PIN_RESET ? 1 : 0;
-  response->digit_in[3] = sw_min_state == GPIO_PIN_RESET ? 1 : 0;
+  response->digit_in[STM32_DI_Y_HOME_MAX] = sw_max_state == GPIO_PIN_RESET ? 1 : 0;
+  response->digit_in[STM32_DI_Y_HOME_MIN] = sw_min_state == GPIO_PIN_RESET ? 1 : 0;
 
   sw_max_state = HAL_GPIO_ReadPin(MOTOR_Z_HOME_MAX_GPIO_Port, MOTOR_Z_HOME_MAX_Pin);
   sw_min_state = HAL_GPIO_ReadPin(MOTOR_Z_HOME_MIN_GPIO_Port, MOTOR_Z_HOME_MIN_Pin);
-  response->digit_in[4] = sw_max_state == GPIO_PIN_RESET ? 1 : 0;
-  response->digit_in[5] = sw_min_state == GPIO_PIN_RESET ? 1 : 0;
+  response->digit_in[STM32_DI_Z_HOME_MAX] = sw_max_state == GPIO_PIN_RESET ? 1 : 0;
+  response->digit_in[STM32_DI_Z_HOME_MIN] = sw_min_state == GPIO_PIN_RESET ? 1 : 0;
 }
 
 /* USER CODE END 0 */
