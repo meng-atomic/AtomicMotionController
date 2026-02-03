@@ -12,6 +12,7 @@
 #include "motion_controller.h"
 
 void init_motor_pid_controller(MotorPIDController* controller) {
+  controller->motor_id = 0;
   controller->seq_id = 0;
   controller->enable = false;
   controller->max_speed = 50.0f;
@@ -111,7 +112,9 @@ void update_pwm_freq(MotorPIDController* controller) {
     return;
   }
   float speed = 0.f;
-  if (controller->enable_hard_limit) {
+  if (controller->enable_hard_limit && 
+    controller->home_sw_max_port != NULL && 
+    controller->home_sw_min_port != NULL) {
     float error = controller->target_position - get_motor_position(controller);
   	GPIO_PinState sw_p_state = HAL_GPIO_ReadPin(controller->home_sw_max_port, controller->home_sw_max_pin);
   	GPIO_PinState sw_n_state = HAL_GPIO_ReadPin(controller->home_sw_min_port, controller->home_sw_min_pin);

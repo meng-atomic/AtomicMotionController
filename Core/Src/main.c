@@ -124,7 +124,11 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
       motor_controllers[1].enable_hard_limit = (request.digit_out[STM32_DO_Y_HOMING] == 0);
       motor_controllers[2].enable_hard_limit = (request.digit_out[STM32_DO_Z_HOMING] == 0);
 			g_preg_req_id = request.seq_id;
+
 		}
+    // printf("motor %ld: target_pos: %.3f, pos: %.3f, vel: %.3f\n",
+    //   motor_controllers[3].motor_id, motor_controllers[3].target_position,
+    //   get_motor_position(&motor_controllers[3]), motor_controllers[3].u_k_1);
     fill_stm32_response(&response);
   	tim6_flag = 1;
   } else if (htim->Instance == TIM7) {
@@ -134,10 +138,17 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
   }
 }
 
+void HAL_TIM_PWM_PulseFinishedCallback(TIM_HandleTypeDef *htim) {
+  if (htim->Instance == TIM3) {
+    ++(motor_controllers[3].encoder.counter);
+  }
+}
+
 void init_motor_controller() {
   // init motor x with index 0
   init_motor_pid_controller(&motor_controllers[0]);
   init_motor_encoder(&motor_controllers[0].encoder, &htim8);
+  motor_controllers[0].motor_id = 0;
   motor_controllers[0].timer = &htim1;
   motor_controllers[0].timer_clock = 84000000;
   motor_controllers[0].max_arr = 0xFFFF;
@@ -155,6 +166,7 @@ void init_motor_controller() {
   // init motor y with index 1 
   init_motor_pid_controller(&motor_controllers[1]);
   init_motor_encoder(&motor_controllers[1].encoder, &htim12);
+  motor_controllers[1].motor_id = 1;
   motor_controllers[1].timer = &htim4;
   motor_controllers[1].timer_clock = 84000000;
   motor_controllers[1].max_arr = 0xFFFF;
@@ -171,7 +183,8 @@ void init_motor_controller() {
   motor_controllers[1].enable_hard_limit = false;
 
   init_motor_pid_controller(&motor_controllers[2]);
-  init_motor_encoder(&motor_controllers[2].encoder, &htim3);
+  init_motor_encoder(&motor_controllers[2].encoder, &htim9);
+  motor_controllers[2].motor_id = 2;
   motor_controllers[2].timer = &htim2;
   motor_controllers[2].timer_clock = 84000000;
   motor_controllers[2].max_arr = 0xFFFF;
@@ -186,6 +199,24 @@ void init_motor_controller() {
   motor_controllers[2].direction_flag = -1.0;
   motor_controllers[2].enable = true;
   motor_controllers[2].enable_hard_limit = false;
+
+  init_motor_pid_controller(&motor_controllers[3]);
+  init_motor_encoder(&motor_controllers[3].encoder, NULL);
+  motor_controllers[3].motor_id = 3;
+  motor_controllers[3].timer = &htim3;
+  motor_controllers[3].timer_clock = 84000000;
+  motor_controllers[3].max_arr = 0xFFFF;
+  motor_controllers[3].pwm_channel = TIM_CHANNEL_4;
+  motor_controllers[3].steps_per_unit = 128;
+  motor_controllers[3].home_sw_max_port = NULL;
+  motor_controllers[3].home_sw_max_pin = 0;
+  motor_controllers[3].home_sw_min_port = NULL;
+  motor_controllers[3].home_sw_min_pin = 0;
+  motor_controllers[3].direction_port = MOTOR_A_DIR_GPIO_Port;
+  motor_controllers[3].direction_pin = MOTOR_A_DIR_Pin;
+  motor_controllers[3].direction_flag = -1.0;
+  motor_controllers[3].enable = true;
+  motor_controllers[3].enable_hard_limit = false;
 }
 
 void fill_stm32_response(STM32Response* response) {
@@ -258,6 +289,7 @@ int main(void)
   /* USER CODE BEGIN 2 */
 	g_preg_req_id = 0;
   init_motor_controller();
+  set_motor_target_position(&motor_controllers[3], 100000.0);
 
   udp_client_init(&udp_client, "192.168.0.101", 8359);
   udp_server_init(&upcb, IP_ADDR_ANY, UDP_PORT);
@@ -274,12 +306,17 @@ int main(void)
   __HAL_TIM_ENABLE(&htim4);
 
   // motor z timers
-  HAL_TIM_Base_Start_IT(&htim3);
+  HAL_TIM_Base_Start_IT(&htim9);
   HAL_TIM_PWM_Start(&htim2, TIM_CHANNEL_2);
   __HAL_TIM_ENABLE(&htim2);
 
+  // motor a timer
+
+  HAL_TIM_PWM_Start_IT(&htim3, TIM_CHANNEL_4);
+  __HAL_TIM_ENABLE(&htim3);
+
   HAL_TIM_Base_Start_IT(&htim6);
- HAL_TIM_Base_Start_IT(&htim7);
+  HAL_TIM_Base_Start_IT(&htim7);
   printf("System initialized. Ready for commands.\n");
   /* USER CODE END 2 */
 
@@ -502,7 +539,7 @@ static void MX_TIM3_Init(void)
   htim3.Init.CounterMode = TIM_COUNTERMODE_UP;
   htim3.Init.Period = 65535;
   htim3.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
-  htim3.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+  htim3.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_ENABLE;
   if (HAL_TIM_Base_Init(&htim3) != HAL_OK)
   {
     Error_Handler();
@@ -533,6 +570,7 @@ static void MX_TIM3_Init(void)
   /* USER CODE BEGIN TIM3_Init 2 */
 
   /* USER CODE END TIM3_Init 2 */
+  HAL_TIM_MspPostInit(&htim3);
 
 }
 
@@ -740,7 +778,7 @@ static void MX_TIM9_Init(void)
   htim9.Init.CounterMode = TIM_COUNTERMODE_UP;
   htim9.Init.Period = 65535;
   htim9.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
-  htim9.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_DISABLE;
+  htim9.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_ENABLE;
   if (HAL_TIM_Base_Init(&htim9) != HAL_OK)
   {
     Error_Handler();
@@ -929,8 +967,10 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : MOTOR_X_HOME_MAX_Pin MOTOR_Y_HOME_MAX_Pin MOTOR_Z_HOME_MIN_Pin USB_OverCurrent_Pin */
-  GPIO_InitStruct.Pin = MOTOR_X_HOME_MAX_Pin|MOTOR_Y_HOME_MAX_Pin|MOTOR_Z_HOME_MIN_Pin|USB_OverCurrent_Pin;
+  /*Configure GPIO pins : MOTOR_X_HOME_MAX_Pin MOTOR_Y_HOME_MAX_Pin MOTOR_Z_HOME_MIN_Pin USB_OverCurrent_Pin
+                           MOTOR_A_DIR_Pin */
+  GPIO_InitStruct.Pin = MOTOR_X_HOME_MAX_Pin|MOTOR_Y_HOME_MAX_Pin|MOTOR_Z_HOME_MIN_Pin|USB_OverCurrent_Pin
+                          |MOTOR_A_DIR_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOG, &GPIO_InitStruct);

@@ -21,6 +21,7 @@
 #include "motor_encoder.h"
 
 typedef struct _MotorPIDController {
+  uint32_t motor_id;
   uint32_t seq_id;
   bool enable;
   float max_speed;
