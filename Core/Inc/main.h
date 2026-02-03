@@ -59,8 +59,6 @@ void Error_Handler(void);
 /* USER CODE END EFP */
 
 /* Private defines -----------------------------------------------------------*/
-#define MOTOR_X_HOME_MAX_Pin GPIO_PIN_2
-#define MOTOR_X_HOME_MAX_GPIO_Port GPIOE
 #define MOTOR_Y_DIR_Pin GPIO_PIN_3
 #define MOTOR_Y_DIR_GPIO_Port GPIOE
 #define MOTOR_Y_HOME_MIN_Pin GPIO_PIN_4
@@ -83,8 +81,6 @@ void Error_Handler(void);
 #define RMII_RXD0_GPIO_Port GPIOC
 #define RMII_RXD1_Pin GPIO_PIN_5
 #define RMII_RXD1_GPIO_Port GPIOC
-#define MOTOR_Z_HOME_MIN_Pin GPIO_PIN_0
-#define MOTOR_Z_HOME_MIN_GPIO_Port GPIOB
 #define MOTOR_X_PWM_Pin GPIO_PIN_11
 #define MOTOR_X_PWM_GPIO_Port GPIOE
 #define RMII_TXD1_Pin GPIO_PIN_13
@@ -95,6 +91,12 @@ void Error_Handler(void);
 #define STLK_TX_GPIO_Port GPIOD
 #define MOTOR_Y_PWM_Pin GPIO_PIN_13
 #define MOTOR_Y_PWM_GPIO_Port GPIOD
+#define MOTOR_X_HOME_MAX_Pin GPIO_PIN_3
+#define MOTOR_X_HOME_MAX_GPIO_Port GPIOG
+#define MOTOR_Y_HOME_MAX_Pin GPIO_PIN_4
+#define MOTOR_Y_HOME_MAX_GPIO_Port GPIOG
+#define MOTOR_Z_HOME_MIN_Pin GPIO_PIN_5
+#define MOTOR_Z_HOME_MIN_GPIO_Port GPIOG
 #define USB_PowerSwitchOn_Pin GPIO_PIN_6
 #define USB_PowerSwitchOn_GPIO_Port GPIOG
 #define USB_OverCurrent_Pin GPIO_PIN_7
@@ -125,8 +127,6 @@ void Error_Handler(void);
 #define MOTOR_X_HOME_MIN_GPIO_Port GPIOB
 #define LD2_Pin GPIO_PIN_7
 #define LD2_GPIO_Port GPIOB
-#define MOTOR_Y_HOME_MAX_Pin GPIO_PIN_8
-#define MOTOR_Y_HOME_MAX_GPIO_Port GPIOB
 #define MOTOR_X_DIR_Pin GPIO_PIN_9
 #define MOTOR_X_DIR_GPIO_Port GPIOB
 
